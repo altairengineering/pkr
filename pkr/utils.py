@@ -21,7 +21,8 @@ from typing import Any
 
 from deepmerge import Merger
 from deepmerge.merger import _T
-from deepmerge.strategy.type_conflict import T1
+from deepmerge.strategy.fallback import FallbackStrategies
+from deepmerge.strategy.type_conflict import T1, TypeConflictStrategies
 import docker
 import jinja2
 from Crypto import Random
@@ -121,20 +122,18 @@ class PkrMerger(Merger):
     def __init__(self, overwrite: bool = True):
         super().__init__(
             [(list, ["append"]), (dict, ["merge"]), (set, ["union"])],
-            ["override" if overwrite else "keep"],
-            [strategy_override_with_warning if overwrite else "keep"],
+            ["override" if overwrite else "use_existing"],
+            [strategy_override_with_warning if overwrite else "use_existing"],
         )
         self.overwrite = overwrite
         self.warnings = {}
 
     # pylint: disable=attribute-defined-outside-init
     def _set_strategy(self, overwrite: bool):
-        if overwrite:
-            self._fallback_strategies = "override"
-            self._type_conflict_strategies = strategy_override_with_warning
-        else:
-            self._fallback_strategies = "keep"
-            self._type_conflict_strategies = "keep"
+        self._fallback_strategy = FallbackStrategies(["override" if overwrite else "use_existing"])
+        self._type_conflict_strategy = TypeConflictStrategies(
+            [strategy_override_with_warning if overwrite else "use_existing"]
+        )
 
     def merge(self, base: _T, nxt: _T, overwrite: bool = True) -> _T:
 
@@ -158,7 +157,7 @@ def merge(base, nxt, overwrite: bool = True, raise_on_type_mismatch: bool = Fals
 
     merger = PkrMerger(overwrite)
 
-    result = merger.merge(base, nxt)
+    result = merger.merge(base, nxt, overwrite=overwrite)
 
     if raise_on_type_mismatch and merger.warnings:
         messages = "\n".join([f"- {k}: {v}" for k, v in merger.warnings.items()])
