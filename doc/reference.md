@@ -13,6 +13,8 @@ Meta(s) follow this order of precedence (most important to lower):
  * environment
  * environment `import` directive
 
+Explicit values saved in a kard's `meta.yml` take precedence over values detected by extensions when regenerating configuration with `pkr kard make`.
+
 ## Second level of templating
 
 Meta(s) are computed in the Kard object from different source(s). The meta values can themselves be `Jinja` templates (See [Test files](../test/files/path1/env/dev/env.yml)).
